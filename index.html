@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Matching Quiz</title>
+
+<style>
+
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #f4f4f4;
+  margin: 0;
+  padding: 20px;
+}
+
+.screen {
+  max-width: 900px;
+  margin: auto;
+}
+
+h1 {
+  margin-bottom: 10px;
+}
+
+.instructions {
+  font-size: 20px;
+  line-height: 1.5;
+  max-width: 700px;
+  margin: 20px auto;
+}
+
+.pictures {
+  display: flex;
+  justify-content: center;
+  gap: 100px;
+  margin: 30px 0;
+}
+
+svg {
+  width: 180px;
+  height: 180px;
+  background: white;
+  border-radius: 10px;
+  border: 2px solid #ccc;
+}
+
+button {
+  font-size: 20px;
+  padding: 12px 24px;
+  margin: 10px;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  background: #3498db;
+  color: white;
+}
+
+button:hover {
+  background: #2980b9;
+}
+
+#result {
+  margin-top: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.hidden {
+  display: none;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- START SCREEN -->
+
+<div id="startScreen" class="screen">
+
+  <h1>Matching Game</h1>
+
+  <div class="instructions">
+
+    <p>You will see two shapes.</p>
+
+    <p>
+      Answer whether the requested feature matches:
+    </p>
+
+    <p>
+      Shape, Color, or Interior.
+    </p>
+
+    <p>
+      Try to answer as quickly and accurately as possible.
+    </p>
+
+  </div>
+
+  <button onclick="startQuiz()">Start Quiz</button>
+
+</div>
+
+<!-- QUIZ SCREEN -->
+
+<div id="quizScreen" class="screen hidden">
+
+  <h1>Matching Quiz</h1>
+
+  <h2 id="questionText"></h2>
+
+  <div class="pictures">
+
+    <div id="leftPic"></div>
+
+    <div id="rightPic"></div>
+
+  </div>
+
+  <button onclick="submitAnswer(true)">YES</button>
+
+  <button onclick="submitAnswer(false)">NO</button>
+
+  <div id="result"></div>
+
+</div>
+
+<!-- END SCREEN -->
+
+<div id="endScreen" class="screen hidden">
+
+  <h1>Quiz Finished!</h1>
+
+  <h2 id="finalScore"></h2>
+
+  <h2 id="finalTime"></h2>
+
+  <button onclick="restartQuiz()">Play Again</button>
+
+</div>
+
+<script>
+
+const CORRECT_NEEDED = 15;
+
+const shapes = ["circle", "square", "triangle"];
+
+const colors = ["red", "blue", "green", "yellow"];
+
+const interiors = ["solid", "hollow"];
+
+let totalAttempts = 0;
+
+let score = 0;
+
+let currentCorrectAnswer = false;
+
+let startTime;
+
+function randomItem(arr) {
+
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function createRandomStimulus() {
+
+  return {
+    shape: randomItem(shapes),
+    color: randomItem(colors),
+    interior: randomItem(interiors)
+  };
+}
+
+function clone(obj) {
+
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function startQuiz() {
+
+  document.getElementById("startScreen").classList.add("hidden");
+
+  document.getElementById("quizScreen").classList.remove("hidden");
+
+  totalAttempts = 0;
+
+  score = 0;
+
+  startTime = Date.now();
+
+  generateQuestion();
+}
+
+function restartQuiz() {
+
+  document.getElementById("endScreen").classList.add("hidden");
+
+  document.getElementById("quizScreen").classList.remove("hidden");
+
+  totalAttempts = 0;
+
+  score = 0;
+
+  startTime = Date.now();
+
+  generateQuestion();
+}
+
+function generateQuestion() {
+
+  // END QUIZ AFTER 15 CORRECT ANSWERS
+
+  if (score >= CORRECT_NEEDED) {
+
+    endQuiz();
+
+    return;
+  }
+
+  document.getElementById("result").innerHTML = "";
+
+  const questionTypes = ["shape", "color", "interior"];
+
+  const questionType = randomItem(questionTypes);
+
+  // RANDOMLY ASK SAME OR DIFFERENT
+
+  const askSame = Math.random() < 0.5;
+
+  // RANDOMLY DECIDE WETHER THEY ACTUALLY MATCH
+
+  const actuallyMatch = Math.random() < 0.5;
+
+  let left = createRandomStimulus();
+
+  let right = clone(left);
+
+  // CREATE DIFFERENCE IF NEEDED
+
+  if (!actuallyMatch) {
+
+    if (questionType === "shape") {
+
+      while (right.shape === left.shape) {
+
+        right.shape = randomItem(shapes);
+      }
+
+    }
+
+    else if (questionType === "color") {
+
+      while (right.color === left.color) {
+
+        right.color = randomItem(colors);
+      }
+
+    }
+
+    else if (questionType === "interior") {
+
+      while (right.interior === left.interior) {
+
+        right.interior = randomItem(interiors);
+      }
+    }
+  }
+  // DETERMINE CORRECT ANSWER
+  if (askSame) {
+
+    currentCorrectAnswer = actuallyMatch;
+
+    document.getElementById("questionText").innerText =
+      `Same ${questionType.toUpperCase()}S?`;
+  }
+
+  else {
+
+    currentCorrectAnswer = !actuallyMatch;
+
+    document.getElementById("questionText").innerText =
+      `Different ${questionType.toUpperCase()}S?`;
+  }
+
+  drawStimulus(left, "leftPic");
+
+  drawStimulus(right, "rightPic");
+}
+
+function submitAnswer(answer) {
+
+  totalAttempts++;
+
+  if (answer === currentCorrectAnswer) {
+
+    score++;
+
+    document.getElementById("result").innerHTML = "Correct!";
+
+    document.getElementById("result").style.color = "green";
+
+  }
+
+  else {
+
+    document.getElementById("result").innerHTML = "Incorrect";
+
+    document.getElementById("result").style.color = "red";
+  }
+
+  setTimeout(generateQuestion, 800);
+}
+
+function endQuiz() {
+
+  document.getElementById("quizScreen").classList.add("hidden");
+
+  document.getElementById("endScreen").classList.remove("hidden");
+
+  const totalTime =
+    ((Date.now() - startTime) / 1000).toFixed(1);
+
+  const wrongAnswers = totalAttempts - score;
+
+  const accuracy =
+    ((score / totalAttempts) * 100).toFixed(1);
+
+  document.getElementById("finalScore").innerHTML =
+    `
+    Correct Answers: ${score}<br>
+    Wrong Answers: ${wrongAnswers}<br>
+    Total Attempts: ${totalAttempts}<br>
+    Accuracy: ${accuracy}%
+    `;
+
+  document.getElementById("finalTime").innerText =
+    `Time: ${totalTime} seconds`;
+}
+
+function drawStimulus(stimulus, containerId) {
+
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  const svg = document.createElementNS(svgNS, "svg");
+
+  let outer;
+
+  // OUTER SHAPE
+
+  if (stimulus.shape === "circle") {
+
+    outer = document.createElementNS(svgNS, "circle");
+
+    outer.setAttribute("cx", 90);
+
+    outer.setAttribute("cy", 90);
+
+    outer.setAttribute("r", 50);
+  }
+
+  else if (stimulus.shape === "square") {
+
+    outer = document.createElementNS(svgNS, "rect");
+
+    outer.setAttribute("x", 40);
+
+    outer.setAttribute("y", 40);
+
+    outer.setAttribute("width", 100);
+
+    outer.setAttribute("height", 100);
+  }
+
+  else if (stimulus.shape === "triangle") {
+
+    outer = document.createElementNS(svgNS, "polygon");
+
+    outer.setAttribute(
+      "points",
+      "90,30 150,140 30,140"
+    );
+  }
+
+  // SOLID SHAPE
+
+  if (stimulus.interior === "solid") {
+
+    outer.setAttribute("fill", stimulus.color);
+
+    outer.setAttribute("stroke", stimulus.color);
+
+    outer.setAttribute("stroke-width", 3);
+
+    svg.appendChild(outer);
+  }
+
+  // HOLLOW SHAPE
+
+  else {
+
+    outer.setAttribute("fill", "white");
+
+    outer.setAttribute("stroke", stimulus.color);
+
+    outer.setAttribute("stroke-width", 5);
+
+    svg.appendChild(outer);
+
+    let inner;
+
+    // INNER CIRCLE
+
+    if (stimulus.shape === "circle") {
+
+      inner = document.createElementNS(svgNS, "circle");
+
+      inner.setAttribute("cx", 90);
+
+      inner.setAttribute("cy", 90);
+
+      inner.setAttribute("r", 20);
+    }
+
+    // INNER SQUARE
+
+    else if (stimulus.shape === "square") {
+
+      inner = document.createElementNS(svgNS, "rect");
+
+      inner.setAttribute("x", 70);
+
+      inner.setAttribute("y", 70);
+
+      inner.setAttribute("width", 40);
+
+      inner.setAttribute("height", 40);
+    }
+
+    // INNER TRIANGLE
+
+    else if (stimulus.shape === "triangle") {
+
+      inner = document.createElementNS(svgNS, "polygon");
+
+      inner.setAttribute(
+        "points",
+        "90,65 115,110 65,110"
+      );
+    }
+
+    inner.setAttribute("fill", stimulus.color);
+
+    svg.appendChild(inner);
+  }
+
+  const container =
+    document.getElementById(containerId);
+
+  container.innerHTML = "";
+
+  container.appendChild(svg);
+}
+
+</script>
+
+</body>
+</html>
